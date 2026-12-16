@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#12665e">
+<title>FixCul | 固定液組成カルキュレーター</title>
+<style>
+:root{color-scheme:light;--ink:#183531;--muted:#526962;--accent:#12665e;--line:#dce6e2;--bg:#f2f6f4}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;line-height:1.55}main{max-width:600px;margin:auto;padding:24px 16px 40px}header{margin:4px 0 22px}.brand{font-size:13px;font-weight:750;letter-spacing:.13em;color:var(--accent)}h1{font-size:clamp(20px,5vw,27px);line-height:1.4;margin:6px 0 0}h2{font-size:17px;margin:0 0 12px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px;box-shadow:0 3px 12px #14382c06}label{display:block;font-size:14px;font-weight:700;margin-bottom:7px}select,input{font:inherit;font-size:18px;color:var(--ink);background:#fff;border:1px solid #9eb6ae;border-radius:9px;width:100%;min-height:48px;padding:10px 12px}select:focus,input:focus,button:focus-visible{outline:3px solid #77c5b5;outline-offset:2px}.field{margin-top:18px}.input-wrap{position:relative}.input-wrap input{padding-right:46px;font-variant-numeric:tabular-nums}.unit{position:absolute;right:15px;top:12px;color:var(--muted);pointer-events:none}.help,.note{color:var(--muted);font-size:13px;margin:8px 0 0}.error{color:#a02626;font-size:14px;margin:8px 0 0}.actions{display:flex;gap:10px;margin-top:16px}button{font:inherit;font-weight:700;border-radius:9px;min-height:44px;padding:9px 13px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:white}button.secondary{background:white;color:var(--accent)}button:disabled{opacity:.45;cursor:default}.actions button:first-child{flex:1}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:11px 0;border-bottom:1px solid var(--line);text-align:left}thead th{font-size:12px;color:var(--muted);padding-top:0}tbody th{font-weight:500}td:last-child,thead th:last-child{text-align:right;white-space:nowrap}tfoot th,tfoot td{border:0;padding:15px 0 0;font-weight:750;color:var(--accent);font-size:19px}.copy{width:100%;margin-top:17px}.status{font-size:13px;color:var(--accent);min-height:20px;margin:6px 0 0;text-align:center}footer{font-size:12px;color:var(--muted);padding:0 4px}details{margin-top:12px}summary{cursor:pointer;font-weight:650}p{overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:370px){main{padding:14px 10px 28px}.panel{padding:15px}h1{font-size:19px}}@media print{body{background:white}.panel{box-shadow:none}button,.status,footer{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">FIXCUL · LAB CALCULATOR</div><h1>固定液組成カルキュレーター</h1></header>
+<section class="panel" aria-labelledby="input-title">
+<h2 id="input-title">調製条件</h2>
+<form id="calc-form" novalidate>
+<label for="species">生物種</label>
+<select id="species"><option value="B. glabrata">B. glabrata（巻貝）</option><option value="C. intestinalis">C. intestinalis（ホヤ）</option></select>
+<div class="field"><label for="pfa">PFA量（g）</label><div class="input-wrap"><input id="pfa" type="number" min="0" step="any" inputmode="decimal" placeholder="0.2" autocomplete="off" aria-describedby="pfa-help error"><span class="unit">g</span></div><p class="help" id="pfa-help">基準：PFA 0.2 g → Total 5 mL</p><p class="error" id="error" role="alert" hidden></p></div>
+<div class="actions"><button type="submit">計算</button><button class="secondary" type="button" id="reset">クリア</button></div>
+</form>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<h2 id="result-title">必要な試薬量</h2>
+<table><thead><tr><th scope="col">試薬</th><th scope="col">添加量</th></tr></thead><tbody id="reagents"></tbody><tfoot><tr><th scope="row">Total</th><td id="total">—</td></tr></tfoot></table>
+<p class="note" id="result-note">PFA量を入力すると自動計算します。</p>
+<button class="secondary copy" type="button" id="copy" disabled>計算結果をコピー</button><p class="status" id="status" role="status"></p>
+</section>
+<footer><details><summary>計算方法・原版との互換性</summary><p>各試薬の基準量（µL）× 入力PFA量（g）÷ 0.2 g。実装では先に比率を求めてから乗算します。1,000 µL以上はmLで表示し、小数第2位まで表示します。</p><p>原版と同じく、Total は設定値（5,000 µL）を比例換算した値であり、液体試薬量の単純合計ではありません。各生物種の基準液体量の合計は4,801 µLです。PFA粉末の体積や最終容量調整に関する手順、FeCl₃等の原液濃度は原版コードに記載されていません。組成は変更していません。</p><p>計算は端末のブラウザ内で行います。外部ライブラリや解析サービスは利用しません。</p></details></footer>
+</main>
+<script>
+'use strict';
+// Recovered from the embedded Python 3.11 bytecode in FixCul.app.
+const RECIPES = Object.freeze({
+  'B. glabrata': Object.freeze([['FeCl3',2.5],['CaCl2',2.5],['MgSO4',2.5],['リン酸液',2.5],['1 M MOPS',500],['0.5 M EGTA',10],['H2O',4280],['10N NaOH',1],['Total',5000]]),
+  'C. intestinalis': Object.freeze([['1 M MOPS',500],['5 M NaCl',500],['H2O',3800],['10N NaOH',1],['Total',5000]])
+});
+const DISPLAY = {'FeCl3':'FeCl₃','CaCl2':'CaCl₂','MgSO4':'MgSO₄','H2O':'H₂O','10N NaOH':'10 N NaOH'};
+function calculate(species, pfa) {
+  if (!Object.hasOwn(RECIPES,species) || !Number.isFinite(pfa) || pfa < 0) return null;
+  const ratio = pfa / 0.2;
+  const rows = RECIPES[species].map(([name,standard]) => ({name, amount:standard * ratio}));
+  return rows.every(row=>Number.isFinite(row.amount)) ? rows : null;
+}
+// Python .2f rounds ties to even; JS toFixed rounds exact ties upward.
+function fixed2(n) {
+  if(n >= 1e21) return n.toLocaleString('en-US',{useGrouping:false,minimumFractionDigits:2,maximumFractionDigits:2});
+  if(n % 0.5 === 0.125 && n < 2**45) return (Math.floor(n*100)/100).toFixed(2);
+  return n.toFixed(2);
+}
+function formatAmount(ul) {return ul >= 1000 ? fixed2(ul/1000)+' mL' : fixed2(ul)+' µL';}
+function displayName(name) {return DISPLAY[name] || name;}
+const speciesEl = document.getElementById('species'), pfaEl=document.getElementById('pfa'), bodyEl=document.getElementById('reagents'), totalEl=document.getElementById('total'), errorEl=document.getElementById('error'), noteEl=document.getElementById('result-note'), copyEl=document.getElementById('copy'), statusEl=document.getElementById('status');
+let current = null;
+function render(forceError=false) {
+  const species=speciesEl.value, raw=pfaEl.value, pfa=pfaEl.valueAsNumber;
+  current = raw!=='' && !pfaEl.validity.badInput ? calculate(species,pfa) : null;
+  errorEl.hidden = !(pfaEl.validity.badInput || (!current && (raw!=='' || forceError)));
+  errorEl.textContent = '0以上の有効なPFA量（g）を入力してください。';
+  pfaEl.setAttribute('aria-invalid',String(!errorEl.hidden));
+  const rows=current || RECIPES[species].map(([name])=>({name,amount:null}));
+  bodyEl.replaceChildren();
+  for (const row of rows) {
+    if(row.name==='Total'){totalEl.textContent=row.amount===null?'—':formatAmount(row.amount);continue;}
+    const tr=document.createElement('tr'), th=document.createElement('th'), td=document.createElement('td');
+    th.scope='row';th.textContent=displayName(row.name);td.textContent=row.amount===null?'—':formatAmount(row.amount);tr.append(th,td);bodyEl.append(tr);
+  }
+  noteEl.textContent=current?'Total は原版の設定値を比例換算しています。':'PFA量を入力すると自動計算します。';
+  copyEl.disabled=!current;statusEl.textContent='';
+}
+speciesEl.addEventListener('change',()=>render());pfaEl.addEventListener('input',()=>render());
+document.getElementById('calc-form').addEventListener('submit',e=>{e.preventDefault();render(true);if(current)pfaEl.blur();});
+document.getElementById('reset').addEventListener('click',()=>{pfaEl.value='';render();pfaEl.focus();});
+copyEl.addEventListener('click',async()=>{
+  if(!current)return;
+  const text=['FixCul 固定液組成',speciesEl.value,'PFA: '+pfaEl.value+' g',...current.map(r=>displayName(r.name)+': '+formatAmount(r.amount))].join('\n');
+  try {if(!navigator.clipboard)throw Error('unavailable');await navigator.clipboard.writeText(text);statusEl.textContent='コピーしました。';}
+  catch {const a=document.createElement('textarea');a.value=text;a.setAttribute('aria-label','計算結果');a.style.width='100%';a.style.minHeight='160px';statusEl.replaceChildren(a);a.focus();a.select();try{if(document.execCommand('copy')){statusEl.textContent='コピーしました。';return;}}catch{}a.insertAdjacentText('afterend',' 手動でコピーしてください。');}
+});
+render();
+</script>
+</body>
+</html>
